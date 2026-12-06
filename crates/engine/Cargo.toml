@@ -14,3 +14,5 @@ thiserror.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tracing.workspace = true
+aes = "0.8"
+cbc = { version = "0.1", features = ["alloc", "block-padding"] }

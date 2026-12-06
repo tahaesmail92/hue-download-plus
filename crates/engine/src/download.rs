@@ -38,6 +38,8 @@ pub struct DownloadOptions {
     /// `http://`, `https://` or `socks5://` proxy.
     pub proxy: Option<String>,
     pub limiter: Arc<RateLimiter>,
+    /// Other URLs of the very same file; segments are spread over all of them.
+    pub mirrors: Vec<String>,
 }
 
 impl DownloadOptions {
@@ -52,6 +54,7 @@ impl DownloadOptions {
             headers: HeaderMap::new(),
             proxy: None,
             limiter: Arc::new(RateLimiter::unlimited()),
+            mirrors: Vec::new(),
         }
     }
 
@@ -144,7 +147,8 @@ pub struct Download {
 
 struct Ctx {
     client: Client,
-    url: String,
+    /// Primary URL first, then mirrors serving the same file.
+    urls: Vec<String>,
     headers: HeaderMap,
     part: PathBuf,
     min_split: u64,
@@ -169,14 +173,7 @@ impl Download {
 
     pub async fn run(self) -> Result<Outcome> {
         let opts = &self.opts;
-        let mut builder = Client::builder()
-            .user_agent(crate::USER_AGENT)
-            .connect_timeout(Duration::from_secs(15))
-            .read_timeout(Duration::from_secs(30));
-        if let Some(proxy) = &opts.proxy {
-            builder = builder.proxy(reqwest::Proxy::all(proxy)?);
-        }
-        let client = builder.build()?;
+        let client = build_client(opts.proxy.as_deref())?;
 
         let info = probe(&client, &opts.url, &opts.headers).await?;
         let name = opts
@@ -197,7 +194,9 @@ impl Download {
 
         let ctx = Arc::new(Ctx {
             client,
-            url: info.final_url.clone(),
+            urls: std::iter::once(info.final_url.clone())
+                .chain(opts.mirrors.iter().cloned())
+                .collect(),
             headers: opts.headers.clone(),
             part: part.clone(),
             min_split: opts.min_split.max(1),
@@ -315,7 +314,7 @@ impl Download {
     async fn run_single(&self, ctx: Arc<Ctx>) -> Result<bool> {
         let resp = ctx
             .client
-            .get(&ctx.url)
+            .get(&ctx.urls[0])
             .headers(ctx.headers.clone())
             .send()
             .await?;
@@ -422,7 +421,9 @@ async fn fetch_segment(ctx: &Ctx, idx: usize) -> Result<()> {
         if ctx.shared.paused.load(Ordering::SeqCst) {
             return Ok(());
         }
-        match fetch_range(ctx, idx).await {
+        // Spread segments over mirrors; move to the next one after a failure.
+        let url = &ctx.urls[(idx + failures as usize) % ctx.urls.len()];
+        match fetch_range(ctx, idx, url).await {
             Ok(()) => return Ok(()),
             Err(e @ Error::Throttled { .. }) if others_active(ctx, idx) => return Err(e),
             Err(e) if e.is_transient() => {
@@ -444,7 +445,7 @@ async fn fetch_segment(ctx: &Ctx, idx: usize) -> Result<()> {
 }
 
 /// Fetch from the segment's current position until its (possibly shrinking) end.
-async fn fetch_range(ctx: &Ctx, idx: usize) -> Result<()> {
+async fn fetch_range(ctx: &Ctx, idx: usize, url: &str) -> Result<()> {
     let (pos, end) = {
         let inner = ctx.shared.inner.lock().unwrap();
         let s = &inner.segments[idx];
@@ -455,7 +456,7 @@ async fn fetch_range(ctx: &Ctx, idx: usize) -> Result<()> {
     }
     let resp = ctx
         .client
-        .get(&ctx.url)
+        .get(url)
         .headers(ctx.headers.clone())
         .header(RANGE, format!("bytes={}-{}", pos, end - 1))
         .send()
@@ -529,7 +530,18 @@ async fn fetch_range(ctx: &Ctx, idx: usize) -> Result<()> {
     }
 }
 
-fn with_suffix(path: &Path, suffix: &str) -> PathBuf {
+pub(crate) fn build_client(proxy: Option<&str>) -> Result<Client> {
+    let mut builder = Client::builder()
+        .user_agent(crate::USER_AGENT)
+        .connect_timeout(Duration::from_secs(15))
+        .read_timeout(Duration::from_secs(30));
+    if let Some(proxy) = proxy {
+        builder = builder.proxy(reqwest::Proxy::all(proxy)?);
+    }
+    Ok(builder.build()?)
+}
+
+pub(crate) fn with_suffix(path: &Path, suffix: &str) -> PathBuf {
     let mut s = path.as_os_str().to_owned();
     s.push(suffix);
     PathBuf::from(s)
@@ -537,7 +549,7 @@ fn with_suffix(path: &Path, suffix: &str) -> PathBuf {
 
 /// Keep the name if it is free or has an unfinished download to resume;
 /// otherwise `name (1).ext`, `name (2).ext`, ...
-fn pick_output(dir: &Path, name: &str) -> PathBuf {
+pub(crate) fn pick_output(dir: &Path, name: &str) -> PathBuf {
     let taken = |p: &Path| p.exists() && !with_suffix(p, ".hue.part").exists();
     let first = dir.join(name);
     if !taken(&first) {

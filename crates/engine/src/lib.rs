@@ -17,6 +17,7 @@
 
 mod download;
 mod error;
+pub mod hls;
 mod limiter;
 mod probe;
 mod state;

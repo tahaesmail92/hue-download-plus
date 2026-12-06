@@ -1,0 +1,14 @@
+[package]
+name = "hue-engine"
+description = "HUE Download+ download engine: dynamic multi-segment HTTP/FTP downloads with resume"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+tokio.workspace = true
+reqwest.workspace = true
+futures.workspace = true
+thiserror.workspace = true
+serde.workspace = true
+tracing.workspace = true

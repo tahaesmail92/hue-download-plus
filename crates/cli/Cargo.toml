@@ -1,0 +1,15 @@
+[package]
+name = "hue-cli"
+description = "Command line for HUE Download+ (`hue add <url>`)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "hue"
+path = "src/main.rs"
+
+[dependencies]
+hue-engine = { path = "../engine" }
+tokio.workspace = true
+anyhow.workspace = true

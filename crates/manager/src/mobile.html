@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HUE Download+</title>
+<style>
+  :root{--brand:#E35657;--brand2:#FE8F4B;--ink:#1A1A1C;--paper:#FBF7F2;--muted:#8A8A8A;--line:#ECE6DF}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"IBM Plex Sans Arabic","Segoe UI",Tahoma,sans-serif;background:var(--paper);color:var(--ink)}
+  header{padding:18px 16px 10px;display:flex;align-items:center;gap:10px}
+  .mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(100deg,var(--brand),var(--brand2));color:#fff;display:grid;place-items:center;font-weight:900}
+  h1{font-size:18px;margin:0;font-weight:800}
+  h1 span{background:linear-gradient(100deg,var(--brand),var(--brand2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  form{display:flex;gap:8px;padding:0 16px 12px}
+  input{flex:1;border:1px solid var(--line);border-radius:10px;padding:12px;font:inherit;background:#fff;direction:ltr}
+  button{border:0;border-radius:10px;padding:0 16px;font:inherit;font-weight:600;background:var(--brand);color:#fff}
+  .stat{padding:0 16px 8px;color:var(--muted);font-size:13px}
+  ul{list-style:none;margin:0;padding:0 12px 24px}
+  li{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:10px}
+  .name{font-weight:600;word-break:break-all;font-size:14px}
+  .bar{height:6px;background:#F1ECE6;border-radius:99px;margin:10px 0 6px;overflow:hidden}
+  .bar i{display:block;height:100%;background:linear-gradient(100deg,var(--brand),var(--brand2))}
+  .row{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted)}
+  .row button{padding:6px 12px;font-size:12px;background:var(--ink)}
+  .empty{text-align:center;color:var(--muted);padding:40px}
+</style>
+</head>
+<body>
+<header><div class="mark">H</div><h1><span>HUE</span> Download+</h1></header>
+<form id="f"><input id="u" type="url" placeholder="https://…" required><button>تحميل</button></form>
+<div class="stat" id="stat"></div>
+<ul id="list"></ul>
+<script>
+const token = new URLSearchParams(location.search).get('token') || '';
+const H = { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' };
+const human = b => { const u=['B','KB','MB','GB','TB']; let i=0; while(b>=1024&&i<4){b/=1024;i++} return (i?b.toFixed(1):b)+' '+u[i]; };
+const label = { queued:'في الانتظار', active:'جارٍ التحميل', paused:'متوقف', done:'اكتمل', error:'خطأ', waiting_refresh:'بانتظار رابط جديد' };
+async function load(){
+  const r = await fetch('/api/downloads', { headers: H });
+  if(!r.ok){ document.getElementById('list').innerHTML='<div class="empty">الرابط غير صالح</div>'; return; }
+  const items = await r.json();
+  const speed = items.reduce((s,i)=>s+i.speed,0);
+  document.getElementById('stat').textContent = 'السرعة الآن: ' + human(speed) + '/ث · ' + items.filter(i=>i.status==='active').length + ' نشط';
+  document.getElementById('list').innerHTML = items.length ? items.slice(0,60).map(i=>{
+    const pct = i.total ? Math.min(100, i.downloaded*100/i.total) : (i.status==='done'?100:0);
+    const act = i.status==='active'||i.status==='queued' ? ['pause','إيقاف'] : (i.status==='done' ? null : ['resume','استئناف']);
+    return `<li><div class="name">${(i.file_name||i.url).replace(/</g,'&lt;')}</div>
+      <div class="bar"><i style="width:${pct}%"></i></div>
+      <div class="row"><span>${label[i.status]||i.status} · ${human(i.downloaded)}${i.total?' / '+human(i.total):''}${i.speed>0?' · '+human(i.speed)+'/ث':''}</span>
+      ${act?`<button onclick="act(${i.id},'${act[0]}')">${act[1]}</button>`:''}</div></li>`;
+  }).join('') : '<div class="empty">لا توجد تحميلات بعد</div>';
+}
+async function act(id,a){ await fetch(`/api/downloads/${id}/${a}`,{method:'POST',headers:H}); load(); }
+document.getElementById('f').onsubmit = async e => {
+  e.preventDefault();
+  const url = document.getElementById('u').value.trim();
+  const r = await fetch('/api/downloads',{method:'POST',headers:H,body:JSON.stringify({url})});
+  if(r.ok) document.getElementById('u').value=''; else alert(await r.text());
+  load();
+};
+load(); setInterval(load, 1500);
+</script>
+</body>
+</html>

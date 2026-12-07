@@ -62,6 +62,10 @@ pub struct Settings {
     pub min_capture_size: u64,
     pub clipboard_monitor: bool,
     pub show_complete_dialog: bool,
+    /// Ask before a download caught from the browser starts (name, size, folder).
+    pub browser_confirm: bool,
+    /// Open a progress window for each download started from a confirm or add window.
+    pub show_progress: bool,
     pub sounds: bool,
     pub auto_extract: bool,
     pub delete_archive_after_extract: bool,
@@ -106,7 +110,7 @@ impl Default for Settings {
             .unwrap_or_else(|| PathBuf::from("."))
             .join("HUE Download+");
         Self {
-            language: "ar".into(),
+            language: "en".into(),
             theme: "system".into(),
             download_dir,
             connections: 8,
@@ -122,6 +126,8 @@ impl Default for Settings {
             min_capture_size: 0,
             clipboard_monitor: true,
             show_complete_dialog: true,
+            browser_confirm: true,
+            show_progress: true,
             sounds: true,
             auto_extract: false,
             delete_archive_after_extract: false,

@@ -217,3 +217,16 @@ textarea.field { resize: vertical; min-height: 60px; }
 @keyframes hue-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* Small confirm / progress windows */
+.mini { height: 100vh; display: flex; flex-direction: column; background: var(--card); }
+.mini-body { flex: 1; padding: 16px 20px 6px; display: flex; flex-direction: column; gap: 10px; overflow: hidden; user-select: text; }
+.mini-body h3 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 16px; }
+.mini footer { display: flex; gap: 8px; padding: 12px 20px 16px; justify-content: flex-end; border-top: 1px solid var(--border); }
+.ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bigpct { display: flex; align-items: center; justify-content: space-between; font-family: var(--font-display); font-weight: 900; font-size: 26px; }
+.bigpct .pill { font-size: 12px; font-family: var(--font-sans); font-weight: 600; }
+.bar { height: 10px; border-radius: 99px; background: var(--muted); overflow: hidden; direction: ltr; }
+.bar i { display: block; height: 100%; background: var(--gradient); transition: width 0.4s ease; }
+.segbar.slim { height: 14px; border-radius: 6px; }
+.mini .kv { grid-template-columns: 120px 1fr; font-size: 13px; gap: 5px 14px; }

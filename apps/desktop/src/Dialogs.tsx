@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useMemo, useState } from "react";
 import { CheckCircle2, FolderOpen, Play, X } from "lucide-react";
-import { api, human, humanRaw, rate as rateText, inTauri, Item, PickRequest, ProbeResult, Settings, parseRate, nameOf } from "./api";
+import { api, human, humanRaw, rate as rateText, inTauri, Item, PickRequest, ProbeResult, Settings, parseRate, nameOf, openProgress } from "./api";
 import { useT } from "./i18n";
 
 function Dialog(props: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; wide?: boolean; tabs?: ReactNode }) {
@@ -28,7 +28,7 @@ async function pickFolder(current: string): Promise<string | null> {
   return typeof r === "string" ? r : null;
 }
 
-function FolderField({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
+export function FolderField({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
   const { t } = useT();
   return (
     <label className="f">
@@ -104,7 +104,7 @@ export function AddDialog({ settings, initial, onClose, onAdded }: { settings: S
   const submit = async (start: "now" | "later" | "schedule") => {
     try {
       for (const url of urls) {
-        await api.add({
+        const { id } = await api.add({
           url,
           start,
           file_name: single && name ? name : null,
@@ -116,6 +116,7 @@ export function AddDialog({ settings, initial, onClose, onAdded }: { settings: S
           cookies: cookies || null,
           kind: ytdlp ? "ytdlp" : null,
         });
+        if (single && start === "now" && settings.show_progress) await openProgress(id);
       }
       onAdded(urls.length);
     } catch (e) {
@@ -560,8 +561,8 @@ export function SettingsDialog({ settings, onClose, onSaved }: { settings: Setti
             <label className="f">
               {t.language}
               <select className="field" value={s.language} onChange={(e) => up({ language: e.target.value as "ar" | "en" })}>
-                <option value="ar">العربية</option>
                 <option value="en">English</option>
+                <option value="ar">العربية</option>
               </select>
             </label>
             <label className="f">
@@ -608,6 +609,12 @@ export function SettingsDialog({ settings, onClose, onSaved }: { settings: Setti
           </div>
           <label className="check">
             <input type="checkbox" checked={s.clipboard_monitor} onChange={(e) => up({ clipboard_monitor: e.target.checked })} /> {t.clipboard}
+          </label>
+          <label className="check">
+            <input type="checkbox" checked={s.browser_confirm} onChange={(e) => up({ browser_confirm: e.target.checked })} /> {t.confirmBrowser}
+          </label>
+          <label className="check">
+            <input type="checkbox" checked={s.show_progress} onChange={(e) => up({ show_progress: e.target.checked })} /> {t.showProgress}
           </label>
           <label className="check">
             <input type="checkbox" checked={s.show_complete_dialog} onChange={(e) => up({ show_complete_dialog: e.target.checked })} /> {t.completeDialog}

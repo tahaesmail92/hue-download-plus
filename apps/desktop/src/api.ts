@@ -59,6 +59,8 @@ export interface Settings {
   min_capture_size: number;
   clipboard_monitor: boolean;
   show_complete_dialog: boolean;
+  browser_confirm: boolean;
+  show_progress: boolean;
   sounds: boolean;
   auto_extract: boolean;
   delete_archive_after_extract: boolean;
@@ -139,6 +141,11 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
 
 export const api = {
   list: () => call<Item[]>("GET", "/api/downloads"),
+  one: (id: number) => call<Item>("GET", `/api/downloads/${id}`),
+  pending: (key: number) => call<AddRequest & { headers?: string[]; total?: number | null }>("GET", `/api/pending/${key}`),
+  acceptPending: (key: number, body: { file_name: string | null; dir: string | null; category: string | null; start: "now" | "later" }) =>
+    call<{ id: number }>("POST", `/api/pending/${key}`, body),
+  cancelPending: (key: number) => call<void>("DELETE", `/api/pending/${key}`),
   add: (req: AddRequest) => call<{ id: number }>("POST", "/api/downloads", req),
   probe: (url: string, headers: string[] = []) => call<ProbeResult>("POST", "/api/probe", { url, headers }),
   action: (id: number, action: string, body?: unknown) =>
@@ -214,4 +221,11 @@ export function nameOf(i: { file_name: string | null; url: string }): string {
   } catch {
     return i.url;
   }
+}
+
+/** Opens the IDM-style progress window for a download (desktop app only). */
+export async function openProgress(id: number): Promise<void> {
+  if (!inTauri) return;
+  const { invoke } = await import("@tauri-apps/api/core");
+  await invoke("open_progress", { id }).catch(() => undefined);
 }

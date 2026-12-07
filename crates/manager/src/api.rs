@@ -1,7 +1,7 @@
 //! Local HTTP API used by the desktop UI, the browser host, the phone page
 //! and any aria2 client (JSON-RPC at /jsonrpc). Every call needs the token.
 
-use crate::manager::{AddRequest, ItemView, Manager, PickRequest};
+use crate::manager::{AddRequest, BrowserAdd, ItemView, Manager, PickRequest, Start};
 use crate::settings::Settings;
 use crate::store::Status;
 use crate::tools;
@@ -28,6 +28,7 @@ pub fn router(mgr: Manager) -> Router {
         .route("/api/info", get(info))
         .route("/api/downloads", get(list).post(add))
         .route("/api/browser/add", post(browser_add))
+        .route("/api/pending/{key}", get(pending_get).post(pending_accept).delete(pending_cancel))
         .route("/api/probe", post(probe))
         .route("/api/downloads/{id}", get(one).delete(remove))
         .route("/api/downloads/{id}/{action}", post(item_action))
@@ -144,8 +145,45 @@ async fn add(State(mgr): State<Manager>, Json(req): Json<AddRequest>) -> ApiResu
 }
 
 async fn browser_add(State(mgr): State<Manager>, Json(req): Json<AddRequest>) -> ApiResult<Json<Value>> {
-    let id = mgr.add_from_browser(req).map_err(bad)?;
+    Ok(Json(match mgr.add_from_browser(req).map_err(bad)? {
+        BrowserAdd::Added(id) => json!({ "id": id }),
+        BrowserAdd::Pending(key) => json!({ "pending": key }),
+    }))
+}
+
+async fn pending_get(State(mgr): State<Manager>, Path(key): Path<u64>) -> ApiResult<Json<AddRequest>> {
+    mgr.pending(key).map(Json).ok_or((StatusCode::NOT_FOUND, "no such pending download".into()))
+}
+
+/// The user's choices from the confirm window.
+#[derive(Deserialize)]
+struct Accept {
+    file_name: Option<String>,
+    dir: Option<std::path::PathBuf>,
+    category: Option<String>,
+    #[serde(default)]
+    start: Start,
+}
+
+async fn pending_accept(State(mgr): State<Manager>, Path(key): Path<u64>, Json(a): Json<Accept>) -> ApiResult<Json<Value>> {
+    let mut req = mgr.take_pending(key).ok_or((StatusCode::NOT_FOUND, "no such pending download".into()))?;
+    if let Some(n) = a.file_name.filter(|n| !n.trim().is_empty()) {
+        req.file_name = Some(n);
+    }
+    if a.dir.is_some() {
+        req.dir = a.dir;
+    }
+    if a.category.is_some() {
+        req.category = a.category;
+    }
+    req.start = a.start;
+    let id = mgr.add(req).map_err(bad)?;
     Ok(Json(json!({ "id": id })))
+}
+
+async fn pending_cancel(State(mgr): State<Manager>, Path(key): Path<u64>) -> StatusCode {
+    mgr.take_pending(key);
+    StatusCode::NO_CONTENT
 }
 
 #[derive(Deserialize)]

@@ -43,6 +43,33 @@ fn toggle_basket(app: AppHandle) -> Result<(), String> {
     builder.build().map(|_| ()).map_err(|e| e.to_string())
 }
 
+/// A small always-on-top window (confirm / progress), shown again if it exists.
+fn small_window(app: &AppHandle, label: &str, route: &str, title: &str, h: f64) -> Result<(), String> {
+    if let Some(w) = app.get_webview_window(label) {
+        let _ = w.unminimize();
+        let _ = w.show();
+        return w.set_focus().map_err(|e| e.to_string());
+    }
+    WebviewWindowBuilder::new(app, label, WebviewUrl::App(format!("index.html#{route}").into()))
+        .title(title)
+        .inner_size(560.0, h)
+        .resizable(false)
+        .maximizable(false)
+        .minimizable(true)
+        .always_on_top(true)
+        .center()
+        .focused(true)
+        .build()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
+/// IDM-style progress window for one download.
+#[tauri::command]
+fn open_progress(app: AppHandle, id: i64) -> Result<(), String> {
+    small_window(&app, &format!("progress-{id}"), &format!("progress/{id}"), "HUE Download+", 470.0)
+}
+
 fn show_main(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.unminimize();
@@ -102,6 +129,14 @@ fn forward_events(app: AppHandle, mgr: Manager) {
                         if ar { "إيقاف تشغيل الجهاز" } else { "Shutting down" },
                         if ar { format!("الجهاز هيقفل بعد {seconds} ثانية") } else { format!("The computer shuts down in {seconds} s") },
                     ))
+                }
+                Event::Confirm { pending } => {
+                    let label = format!("confirm-{pending}");
+                    let route = format!("confirm/{pending}");
+                    if let Err(e) = small_window(&app, &label, &route, "HUE Download+", 430.0) {
+                        eprintln!("confirm window failed: {e}");
+                    }
+                    None
                 }
                 Event::Picks => {
                     show_main(&app);
@@ -194,7 +229,7 @@ fn main() {
         }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
-        .invoke_handler(tauri::generate_handler![api_info, toggle_basket])
+        .invoke_handler(tauri::generate_handler![api_info, toggle_basket, open_progress])
         .setup(move |app| {
             let data_dir = hue_manager::default_data_dir();
             let (mgr, addr) = tauri::async_runtime::block_on(async {

@@ -52,7 +52,7 @@ export function App() {
   const [shutdownIn, setShutdownIn] = useState<number | null>(null);
   const lastId = useRef(0);
 
-  const lang = settings?.language ?? "ar";
+  const lang = settings?.language ?? "en";
   const t: Dict = dicts[lang];
 
   useEffect(() => {
@@ -117,10 +117,14 @@ export function App() {
       listen<any>("hue-event", (e) => {
         const ev = e.payload;
         if (ev.type === "completed") {
-          if (settings?.show_complete_dialog !== false) {
-            setDialog((d) => d ?? { name: "complete", id: ev.id, name_: ev.name, path: ev.path });
-          } else toast(t.completeTitle, ev.name);
           if (settings?.sounds !== false) chime();
+          // Its progress window already shows "Download complete".
+          import("@tauri-apps/api/webviewWindow").then(async ({ WebviewWindow }) => {
+            if (await WebviewWindow.getByLabel(`progress-${ev.id}`)) return;
+            if (settings?.show_complete_dialog !== false) {
+              setDialog((d) => d ?? { name: "complete", id: ev.id, name_: ev.name, path: ev.path });
+            } else toast(t.completeTitle, ev.name);
+          });
         } else if (ev.type === "failed") {
           toast(t.failedTitle, `${ev.name} — ${ev.error}`);
         } else if (ev.type === "picks") {

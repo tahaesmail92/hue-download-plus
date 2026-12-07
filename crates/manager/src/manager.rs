@@ -50,6 +50,8 @@ pub enum Event {
     Completed { id: i64, name: String, path: PathBuf },
     Failed { id: i64, name: String, error: String },
     Picks,
+    /// A browser download waits for the user to confirm it (`/api/pending/{pending}`).
+    Confirm { pending: u64 },
     ShutdownScheduled { seconds: u64 },
     ShutdownCancelled,
 }
@@ -64,6 +66,13 @@ pub struct PickRequest {
 pub struct PickLink {
     pub url: String,
     pub name: Option<String>,
+}
+
+/// What happened to a download sent by the browser.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum BrowserAdd {
+    Added(i64),
+    Pending(u64),
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -138,6 +147,7 @@ pub struct Inner {
     limiter: Arc<RateLimiter>,
     events: broadcast::Sender<Event>,
     picks: Mutex<Vec<PickRequest>>,
+    pending: Mutex<(u64, HashMap<u64, AddRequest>)>,
     sched: Mutex<SchedState>,
     wake: Notify,
     pub client: reqwest::Client,
@@ -179,6 +189,7 @@ impl Manager {
             limiter,
             events: broadcast::channel(256).0,
             picks: Mutex::new(Vec::new()),
+            pending: Mutex::new((0, HashMap::new())),
             sched: Mutex::new(SchedState::default()),
             wake: Notify::new(),
             client,
@@ -283,7 +294,34 @@ impl Manager {
 
     /// From the browser: if a download is waiting for a fresh link with the
     /// same file name, give it the new URL instead of adding a duplicate.
-    pub fn add_from_browser(&self, req: AddRequest) -> anyhow::Result<i64> {
+    /// A download caught by the browser extension. It refreshes an expired
+    /// download waiting for a new link, waits for the user's confirmation
+    /// (when that is on), or starts right away.
+    pub fn add_from_browser(&self, req: AddRequest) -> anyhow::Result<BrowserAdd> {
+        if let Some(id) = self.refresh_waiting(&req) {
+            return Ok(BrowserAdd::Added(id));
+        }
+        if self.settings().browser_confirm {
+            let mut p = self.0.pending.lock().unwrap();
+            p.0 += 1;
+            let key = p.0;
+            p.1.insert(key, req);
+            drop(p);
+            self.emit(Event::Confirm { pending: key });
+            return Ok(BrowserAdd::Pending(key));
+        }
+        self.add(req).map(BrowserAdd::Added)
+    }
+
+    pub fn pending(&self, key: u64) -> Option<AddRequest> {
+        self.0.pending.lock().unwrap().1.get(&key).cloned()
+    }
+
+    pub fn take_pending(&self, key: u64) -> Option<AddRequest> {
+        self.0.pending.lock().unwrap().1.remove(&key)
+    }
+
+    fn refresh_waiting(&self, req: &AddRequest) -> Option<i64> {
         if let Some(name) = req.file_name.as_deref() {
             let waiting = self.0.store.list().into_iter().find(|i| {
                 i.status == Status::WaitingRefresh
@@ -293,10 +331,10 @@ impl Manager {
                 self.0.store.set_url(item.id, &req.url);
                 self.0.store.set_status(item.id, Status::Queued, None);
                 self.0.wake.notify_one();
-                return Ok(item.id);
+                return Some(item.id);
             }
         }
-        self.add(req)
+        None
     }
 
     pub async fn probe(&self, url: &str, headers: &[String]) -> anyhow::Result<serde_json::Value> {

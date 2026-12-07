@@ -4,7 +4,7 @@
     {
       "name": "daemon",
       "runtimeExecutable": "cargo",
-      "runtimeArgs": ["run", "-q", "-p", "hue-manager", "--bin", "hue-daemon", "--", "C:/Users/tahat/AppData/Local/Temp/claude/s/864812853274/scratchpad/hue-ui-data"],
+      "runtimeArgs": ["run", "-q", "--release", "-p", "hue-manager", "--bin", "hue-daemon", "--", "C:/Users/tahat/AppData/Local/Temp/claude/s/864812853274/scratchpad/hue-ui-data"],
       "port": 6801
     },
     {

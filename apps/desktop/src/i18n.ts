@@ -113,6 +113,17 @@ const ar = {
   downloadDir: "مجلد التحميل الرئيسي",
   clipboard: "راقب الحافظة واعرض الروابط المنسوخة",
   completeDialog: "اعرض نافذة «اكتمل التحميل»",
+  confirmBrowser: "اسأل قبل تحميل أي ملف من المتصفح",
+  showProgress: "اعرض نافذة التقدم أثناء التحميل",
+  confirmTitle: "معلومات ملف التحميل",
+  downloadLater: "حمّل لاحقًا",
+  hide: "إخفاء",
+  stop: "إيقاف",
+  transferRate: "سرعة النقل",
+  resumeCapability: "الاستكمال",
+  yes: "نعم",
+  no: "لا",
+  linkGone: "انتهى هذا الطلب أو اتلغى.",
   sounds: "أصوات",
   startMinimized: "ابدأ مصغّرًا في شريط المهام",
   perDownloadConnections: "عدد الاتصالات لكل تحميل",
@@ -273,6 +284,17 @@ const en: Dict = {
   downloadDir: "Main download folder",
   clipboard: "Watch the clipboard for links",
   completeDialog: "Show “Download complete” window",
+  confirmBrowser: "Ask before downloading files from the browser",
+  showProgress: "Show a progress window while downloading",
+  confirmTitle: "Download file info",
+  downloadLater: "Download later",
+  hide: "Hide",
+  stop: "Stop",
+  transferRate: "Transfer rate",
+  resumeCapability: "Resume capability",
+  yes: "Yes",
+  no: "No",
+  linkGone: "This request has expired or was cancelled.",
   sounds: "Sounds",
   startMinimized: "Start minimized to tray",
   perDownloadConnections: "Connections per download",
@@ -319,5 +341,5 @@ const en: Dict = {
 };
 
 export const dicts = { ar, en };
-export const I18n = createContext<{ t: Dict; lang: "ar" | "en" }>({ t: ar, lang: "ar" });
+export const I18n = createContext<{ t: Dict; lang: "ar" | "en" }>({ t: en, lang: "en" });
 export const useT = () => useContext(I18n);

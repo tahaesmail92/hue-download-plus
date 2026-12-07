@@ -263,7 +263,7 @@ export function App() {
         <aside className="sidebar">
           <div className="brand">
             <div className="mark">H</div>
-            <div className="brand-name">
+            <div className="brand-name" dir="ltr">
               <b>HUE</b> Download+
             </div>
           </div>

@@ -56,3 +56,18 @@ Video joining uses **ffmpeg** and DASH/other sites use **yt-dlp** when they are 
 ## Release
 
 Push a tag `vX.Y.Z`: GitHub Actions builds the installers for all three systems, the `hue` tool and the extension zips into a draft release.
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org) (applied for; Windows builds are signed once the project is accepted).
+
+- Committers and reviewers: [@tahaesmail92](https://github.com/tahaesmail92)
+- Approvers: [@tahaesmail92](https://github.com/tahaesmail92)
+
+Every release is built from this repository by GitHub Actions; only builds from tagged commits are signed, after manual approval.
+
+## Privacy policy
+
+This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. Downloads go only to the addresses you (or your browser, through the extension) give it. The local API listens on `127.0.0.1` only; the phone remote is off until you turn it on and then serves only your local network. There is no telemetry, no ads and no account.
+
+Optional tools you install yourself (ffmpeg, yt-dlp) follow their own privacy policies.

@@ -34,3 +34,6 @@ opener = { version = "0.7", features = ["reveal"] }
 dirs = "5"
 zip = { version = "2", default-features = false, features = ["deflate"] }
 keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service"] }
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.55"

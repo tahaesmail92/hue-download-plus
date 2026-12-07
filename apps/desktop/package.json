@@ -1,0 +1,33 @@
+{
+  "name": "hue-download-plus-desktop",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "license": "GPL-3.0-or-later",
+  "scripts": {
+    "dev": "vite",
+    "dev:all": "node scripts/sidecar.mjs && vite",
+    "build": "tsc --noEmit && vite build",
+    "build:all": "node scripts/sidecar.mjs --release && npm run build",
+    "sidecar": "node scripts/sidecar.mjs",
+    "tauri": "tauri"
+  },
+  "dependencies": {
+    "@fontsource/alexandria": "^5.3.1",
+    "@fontsource/ibm-plex-sans-arabic": "^5.3.1",
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-dialog": "^2.9.0",
+    "lucide-react": "^1.88.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "@tauri-apps/plugin-notification": "^2"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.0",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
+  }
+}

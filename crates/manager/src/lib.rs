@@ -3,6 +3,7 @@
 
 pub mod api;
 pub mod manager;
+pub mod native_host;
 pub mod settings;
 pub mod store;
 pub mod tools;

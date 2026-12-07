@@ -1,0 +1,63 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "HUE Download+",
+  "mainBinaryName": "hue-download-plus",
+  "version": "0.1.0",
+  "identifier": "agency.hue.downloadplus",
+  "build": {
+    "beforeDevCommand": "npm run dev:all",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build:all",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "HUE Download+",
+        "width": 1180,
+        "height": 720,
+        "minWidth": 860,
+        "minHeight": 520,
+        "center": true,
+        "visible": false
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "category": "Utility",
+    "shortDescription": "Fast, open-source download manager",
+    "longDescription": "HUE Download+ speeds up downloads with dynamic segmentation, resumes broken downloads, catches downloads and videos from the browser, and schedules queues. Free and open source (GPL-3.0).",
+    "publisher": "HUE Creative Group",
+    "copyright": "© HUE Creative Group — GPL-3.0-or-later",
+    "license": "GPL-3.0-or-later",
+    "licenseFile": "../../../LICENSE",
+    "homepage": "https://github.com/tahaesmail92/hue-download-plus",
+    "externalBin": ["binaries/hue-nmhost"],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "nsis": {
+        "languages": ["English", "Arabic"],
+        "displayLanguageSelector": true,
+        "installMode": "currentUser"
+      }
+    },
+    "linux": {
+      "deb": { "section": "net" }
+    },
+    "macOS": {
+      "minimumSystemVersion": "10.15"
+    }
+  }
+}

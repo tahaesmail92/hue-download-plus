@@ -680,7 +680,8 @@ impl Manager {
             item.id,
             Job {
                 handle,
-                last_bytes: 0,
+                // Resumed downloads start from what is already on disk.
+                last_bytes: item.downloaded,
                 last_at: Instant::now(),
                 speed: 0.0,
                 saved_at: Instant::now(),

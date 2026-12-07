@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "daemon",
+      "runtimeExecutable": "cargo",
+      "runtimeArgs": ["run", "-q", "-p", "hue-manager", "--bin", "hue-daemon", "--", "C:/Users/tahat/AppData/Local/Temp/claude/s/864812853274/scratchpad/hue-ui-data"],
+      "port": 6801
+    },
+    {
+      "name": "ui",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "apps/desktop", "run", "dev"],
+      "port": 1420
+    }
+  ]
+}

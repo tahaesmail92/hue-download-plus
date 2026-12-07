@@ -24,13 +24,17 @@ fn api_info(info: tauri::State<'_, ApiInfo>) -> serde_json::Value {
 }
 
 #[tauri::command]
-fn toggle_basket(app: AppHandle) -> Result<(), String> {
+async fn toggle_basket(app: AppHandle) -> Result<(), String> {
+    show_basket(&app)
+}
+
+fn show_basket(app: &AppHandle) -> Result<(), String> {
     if let Some(w) = app.get_webview_window("basket") {
         let visible = w.is_visible().unwrap_or(false);
         let r = if visible { w.hide() } else { w.show() };
         return r.map_err(|e| e.to_string());
     }
-    let builder = WebviewWindowBuilder::new(&app, "basket", WebviewUrl::App("index.html#basket".into()))
+    let builder = WebviewWindowBuilder::new(app, "basket", WebviewUrl::App("index.html#basket".into()))
         .title("HUE Download+")
         .inner_size(92.0, 92.0)
         .resizable(false)
@@ -65,8 +69,10 @@ fn small_window(app: &AppHandle, label: &str, route: &str, title: &str, h: f64) 
 }
 
 /// IDM-style progress window for one download.
+/// Async on purpose: building a window inside a synchronous command
+/// deadlocks the webview on Windows (the window stays white).
 #[tauri::command]
-fn open_progress(app: AppHandle, id: i64) -> Result<(), String> {
+async fn open_progress(app: AppHandle, id: i64) -> Result<(), String> {
     small_window(&app, &format!("progress-{id}"), &format!("progress/{id}"), "HUE Download+", 470.0)
 }
 
@@ -182,7 +188,7 @@ fn build_tray(app: &AppHandle, ar: bool) -> tauri::Result<()> {
                     let _ = app.emit("menu", event.id().as_ref());
                 }
                 "basket" => {
-                    let _ = toggle_basket(app.clone());
+                    let _ = show_basket(app);
                 }
                 "resume_all" => mgr.resume_all(),
                 "pause_all" => mgr.pause_all(),

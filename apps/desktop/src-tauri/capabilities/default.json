@@ -3,5 +3,5 @@
   "identifier": "default",
   "description": "Main window and drop basket",
   "windows": ["main", "basket", "confirm-*", "progress-*"],
-  "permissions": ["core:default", "core:window:allow-start-dragging", "dialog:default", "notification:default"]
+  "permissions": ["core:default", "core:window:allow-start-dragging", "core:window:allow-close", "core:window:allow-destroy", "core:window:allow-set-title", "dialog:default", "notification:default"]
 }

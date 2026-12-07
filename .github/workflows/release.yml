@@ -2,28 +2,57 @@ name: Release
 
 # Push a tag like v0.1.0 to build installers for all three systems.
 # The release is created as a draft so it can be checked before publishing.
+# "Run workflow" by hand can rebuild only some targets into the same draft.
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      only:
+        description: "Targets to build (comma list of: windows, mac-arm, mac-intel, linux, extras). Empty = all."
+        required: false
+        default: ""
 
 permissions:
   contents: write
 
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+      extras: ${{ steps.m.outputs.extras }}
+      tag: ${{ steps.m.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: m
+        shell: bash
+        env:
+          ONLY: ${{ inputs.only }}
+        run: |
+          all='[
+            {"id":"windows","os":"windows-latest","args":"","rust_target":""},
+            {"id":"mac-arm","os":"macos-latest","args":"--target aarch64-apple-darwin","rust_target":"aarch64-apple-darwin"},
+            {"id":"mac-intel","os":"macos-latest","args":"--target x86_64-apple-darwin","rust_target":"x86_64-apple-darwin"},
+            {"id":"linux","os":"ubuntu-22.04","args":"","rust_target":""}
+          ]'
+          if [ -n "$ONLY" ]; then
+            ids=$(echo "$ONLY" | jq -R 'split(",") | map(gsub("^\\s+|\\s+$";""))')
+            all=$(echo "$all" | jq -c --argjson ids "$ids" 'map(select(.id as $i | $ids | index($i)))')
+            extras=$(echo "$ids" | jq -r 'if index("extras") then "true" else "false" end')
+          else
+            extras=true
+          fi
+          echo "matrix={\"include\":$(echo "$all" | jq -c .)}" >> "$GITHUB_OUTPUT"
+          echo "extras=$extras" >> "$GITHUB_OUTPUT"
+          echo "tag=v$(jq -r .version apps/desktop/package.json)" >> "$GITHUB_OUTPUT"
+
   app:
+    needs: plan
+    if: ${{ needs.plan.outputs.matrix != '{"include":[]}' }}
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - os: windows-latest
-            args: ""
-          - os: macos-latest
-            args: "--target aarch64-apple-darwin"
-          - os: macos-13
-            args: "--target x86_64-apple-darwin"
-          - os: ubuntu-22.04
-            args: ""
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -33,7 +62,11 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libdbus-1-dev libssl-dev libxdo-dev
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust_target }}
       - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.id }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -49,14 +82,15 @@ jobs:
           # macOS:   APPLE_CERTIFICATE, APPLE_CERTIFICATE_PASSWORD, APPLE_SIGNING_IDENTITY, APPLE_ID, APPLE_PASSWORD, APPLE_TEAM_ID
         with:
           projectPath: apps/desktop
-          tagName: ${{ github.ref_name }}
-          releaseName: "HUE Download+ ${{ github.ref_name }}"
+          tagName: ${{ needs.plan.outputs.tag }}
+          releaseName: "HUE Download+ ${{ needs.plan.outputs.tag }}"
           releaseBody: "Installers for Windows, macOS and Linux, the browser extension, and the `hue` command-line tool."
           releaseDraft: true
           args: ${{ matrix.args }}
 
   extras:
-    needs: app
+    needs: [plan, app]
+    if: ${{ always() && needs.plan.outputs.extras == 'true' && needs.app.result != 'failure' }}
     strategy:
       matrix:
         os: [windows-latest, macos-latest, ubuntu-22.04]
@@ -82,4 +116,4 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload "${{ github.ref_name }}" out/* --clobber
+        run: gh release upload "${{ needs.plan.outputs.tag }}" out/* --clobber

@@ -1,4 +1,4 @@
-//! Registers the browser bridge (`hue-nmhost`) with Chrome, Edge, Brave,
+//! Registers the browser bridge (the app executable in bridge mode) with Chrome, Edge, Brave,
 //! Chromium and Firefox so the HUE extension can find the running app.
 
 use std::path::{Path, PathBuf};
@@ -111,10 +111,7 @@ mod platform {
     }
 }
 
-/// The host program next to the running executable.
-pub fn host_next_to_exe() -> Option<PathBuf> {
-    let exe = std::env::current_exe().ok()?;
-    let name = if cfg!(windows) { "hue-nmhost.exe" } else { "hue-nmhost" };
-    let path = exe.parent()?.join(name);
-    path.exists().then_some(path)
+/// The bridge program: the running app executable itself (see `crate::bridge`).
+pub fn host_exe() -> Option<PathBuf> {
+    std::env::current_exe().ok()
 }

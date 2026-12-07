@@ -1,47 +1,46 @@
-//! HUE Download+ browser bridge.
+//! Browser bridge (native messaging host).
 //!
-//! The browser starts this program for each native message. It answers with
-//! the local API address and token (starting the app first when it is not
-//! running), and the extension then talks to the API over HTTP.
+//! The browser starts the app's own executable in bridge mode for each
+//! native message. It answers with the local API address and token (starting
+//! the app first when it is not running), and the extension then talks to
+//! the API over HTTP.
 //!
-//! `hue-nmhost --register` registers the bridge with the installed browsers.
+//! There is no separate bridge program: a small unsigned helper exe was
+//! flagged by antivirus heuristics, so the app binary does both jobs.
 
 use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpStream};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 
-fn main() {
-    let args: Vec<String> = std::env::args().collect();
-    let data_dir = hue_manager::default_data_dir();
+use crate::native_host::FIREFOX_EXTENSION_ID;
 
-    if args.iter().any(|a| a == "--register") {
-        let me = std::env::current_exe().expect("own path");
-        match hue_manager::native_host::register(&me, &data_dir) {
-            Ok(list) => println!("registered for: {}", list.join(", ")),
-            Err(e) => {
-                eprintln!("register failed: {e}");
-                std::process::exit(1);
-            }
-        }
-        return;
-    }
+/// True when the browser started this process as a native messaging host.
+/// Chromium passes the caller origin (`chrome-extension://…/`), Firefox the
+/// manifest path and the add-on ID.
+pub fn is_bridge_launch(args: &[String]) -> bool {
+    args.iter().skip(1).any(|a| {
+        a.starts_with("chrome-extension://") || a == FIREFOX_EXTENSION_ID || a == "--native-host"
+    })
+}
 
+/// Answers native messages on stdin/stdout until the browser closes the pipe.
+pub fn run_stdio(data_dir: &Path) {
     let mut stdin = std::io::stdin().lock();
     let mut stdout = std::io::stdout().lock();
     // A browser may send several messages over one connection (connectNative).
     while let Some(msg) = read_message(&mut stdin) {
-        let reply = handle(&msg, &data_dir);
+        let reply = handle(&msg, data_dir);
         if write_message(&mut stdout, &reply).is_err() {
             break;
         }
     }
 }
 
-fn handle(msg: &Value, data_dir: &std::path::Path) -> Value {
+fn handle(msg: &Value, data_dir: &Path) -> Value {
     match msg.get("cmd").and_then(Value::as_str).unwrap_or("info") {
         "info" => match ensure_running(data_dir) {
             Ok((port, token)) => json!({ "ok": true, "base": format!("http://127.0.0.1:{port}"), "token": token }),
@@ -52,7 +51,7 @@ fn handle(msg: &Value, data_dir: &std::path::Path) -> Value {
     }
 }
 
-fn api_info(data_dir: &std::path::Path) -> Option<(u16, String, Option<PathBuf>)> {
+fn api_info(data_dir: &Path) -> Option<(u16, String, Option<PathBuf>)> {
     let text = std::fs::read_to_string(data_dir.join("api.json")).ok()?;
     let v: Value = serde_json::from_str(&text).ok()?;
     let port = v.get("port")?.as_u64()? as u16;
@@ -66,29 +65,19 @@ fn alive(port: u16) -> bool {
     TcpStream::connect_timeout(&addr, Duration::from_millis(400)).is_ok()
 }
 
-/// The app's own executable: from api.json, else next to this program.
-fn app_exe(recorded: Option<PathBuf>) -> Option<PathBuf> {
-    if let Some(p) = recorded.filter(|p| p.exists()) {
-        return Some(p);
-    }
-    let me = std::env::current_exe().ok()?;
-    let dir = me.parent()?;
-    let names: &[&str] = if cfg!(windows) {
-        &["HUE Download+.exe", "hue-download-plus.exe"]
-    } else {
-        &["hue-download-plus", "HUE Download+"]
-    };
-    names.iter().map(|n| dir.join(n)).find(|p| p.exists())
-}
-
-fn ensure_running(data_dir: &std::path::Path) -> Result<(u16, String), String> {
+fn ensure_running(data_dir: &Path) -> Result<(u16, String), String> {
     let recorded = api_info(data_dir);
     if let Some((port, token, _)) = &recorded {
         if alive(*port) {
             return Ok((*port, token.clone()));
         }
     }
-    let exe = app_exe(recorded.and_then(|r| r.2)).ok_or("HUE Download+ is not installed")?;
+    // The bridge is the app itself, so it can start its own executable.
+    let exe = recorded
+        .and_then(|r| r.2)
+        .filter(|p| p.exists())
+        .or_else(|| std::env::current_exe().ok())
+        .ok_or("HUE Download+ is not installed")?;
     launch(&exe).map_err(|e| format!("could not start HUE Download+: {e}"))?;
 
     let started = Instant::now();
@@ -105,7 +94,7 @@ fn ensure_running(data_dir: &std::path::Path) -> Result<(u16, String), String> {
 
 /// The app must not inherit our stdin/stdout: they are the browser's pipe,
 /// and holding them would keep the message channel open.
-fn app_command(exe: &std::path::Path) -> Command {
+fn app_command(exe: &Path) -> Command {
     use std::process::Stdio;
     let mut cmd = Command::new(exe);
     cmd.arg("--minimized").stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
@@ -133,7 +122,7 @@ fn stop_handle_inheritance() {
     }
 }
 
-fn launch(exe: &std::path::Path) -> std::io::Result<()> {
+fn launch(exe: &Path) -> std::io::Result<()> {
     #[cfg(windows)]
     {
         stop_handle_inheritance();
@@ -183,7 +172,16 @@ mod tests {
         write_message(&mut buf, &json!({ "cmd": "ping" })).unwrap();
         let back = read_message(&mut buf.as_slice()).unwrap();
         assert_eq!(back["cmd"], "ping");
-        let reply = handle(&back, std::path::Path::new("."));
+        let reply = handle(&back, Path::new("."));
         assert_eq!(reply["ok"], true);
+    }
+
+    #[test]
+    fn detects_browser_launch() {
+        let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+        assert!(is_bridge_launch(&s(&["app", "chrome-extension://abc/", "--parent-window=0"])));
+        assert!(is_bridge_launch(&s(&["app", "C:\\m.json", FIREFOX_EXTENSION_ID])));
+        assert!(!is_bridge_launch(&s(&["app", "--minimized"])));
+        assert!(!is_bridge_launch(&s(&["app", "https://example.com/a.zip"])));
     }
 }

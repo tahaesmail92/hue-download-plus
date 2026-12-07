@@ -171,6 +171,13 @@ fn build_tray(app: &AppHandle, ar: bool) -> tauri::Result<()> {
 }
 
 fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    // Started by a browser as its native messaging host: answer and exit
+    // without opening any window.
+    if hue_manager::bridge::is_bridge_launch(&args) {
+        hue_manager::bridge::run_stdio(&hue_manager::default_data_dir());
+        return;
+    }
     let minimized = std::env::args().any(|a| a == "--minimized");
 
     tauri::Builder::default()
@@ -200,7 +207,7 @@ fn main() {
             tauri::async_runtime::spawn(api::remote_watcher(mgr.clone()));
 
             // Browser bridge: register on every start so a moved install keeps working.
-            if let Some(host) = native_host::host_next_to_exe() {
+            if let Some(host) = native_host::host_exe() {
                 if let Err(e) = native_host::register(&host, &data_dir) {
                     eprintln!("browser bridge registration failed: {e}");
                 }

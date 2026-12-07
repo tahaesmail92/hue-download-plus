@@ -33,7 +33,6 @@ jobs:
         run: |
           npm ci
           npm run build
-          node scripts/sidecar.mjs
       - run: cargo clippy --workspace --all-targets --all-features -- -D warnings
       - run: cargo test --workspace
       - name: Extension

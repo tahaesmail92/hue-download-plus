@@ -2,6 +2,7 @@
 //! post-processing (checksum, unzip, virus scan) and the local HTTP API.
 
 pub mod api;
+pub mod bridge;
 pub mod manager;
 pub mod native_host;
 pub mod settings;

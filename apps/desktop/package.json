@@ -1,15 +1,14 @@
 {
   "name": "hue-download-plus-desktop",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "license": "GPL-3.0-or-later",
   "scripts": {
     "dev": "vite",
-    "dev:all": "node scripts/sidecar.mjs && vite",
+    "dev:all": "vite",
     "build": "tsc --noEmit && vite build",
-    "build:all": "node scripts/sidecar.mjs --release && npm run build",
-    "sidecar": "node scripts/sidecar.mjs",
+    "build:all": "npm run build",
     "tauri": "tauri"
   },
   "dependencies": {

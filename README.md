@@ -26,7 +26,6 @@ Licensed under GPL-3.0-or-later.
 | `crates/engine` | Download engine: segmentation, resume, speed limit, HLS |
 | `crates/manager` | Download list (SQLite), queues, scheduler, post-processing, local API |
 | `crates/cli` | `hue` command line |
-| `crates/nmhost` | Browser bridge (native messaging host) |
 | `apps/desktop` | Desktop app: Tauri 2 shell + React UI |
 | `extension/` | Browser extension (Chromium + Firefox builds) |
 
@@ -50,7 +49,7 @@ cargo run -p hue-manager --bin hue-daemon    # headless server (NAS / servers)
 node extension/build.mjs --zip               # extension → extension/dist
 ```
 
-To load the extension while developing: open `chrome://extensions`, turn on Developer mode, "Load unpacked" → `extension/dist/chromium`. In Firefox use `about:debugging` → "Load Temporary Add-on" → `extension/dist/firefox/manifest.json`. The app registers the browser bridge on every start.
+To load the extension while developing: open `chrome://extensions`, turn on Developer mode, "Load unpacked" → `extension/dist/chromium`. In Firefox use `about:debugging` → "Load Temporary Add-on" → `extension/dist/firefox/manifest.json`. The app registers the browser bridge on every start; the bridge is the app executable itself (started by the browser in bridge mode), so there is no separate helper program.
 
 Video joining uses **ffmpeg** and DASH/other sites use **yt-dlp** when they are installed (on PATH or set in Settings).
 

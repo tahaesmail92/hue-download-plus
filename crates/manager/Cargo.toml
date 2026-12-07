@@ -8,7 +8,7 @@ authors.workspace = true
 
 [features]
 default = []
-torrent = []
+torrent = ["dep:librqbit"]
 
 [dependencies]
 hue-engine = { path = "../engine" }
@@ -33,6 +33,7 @@ qrcode = { version = "0.14", default-features = false, features = ["svg"] }
 opener = { version = "0.7", features = ["reveal"] }
 dirs = "5"
 zip = { version = "2", default-features = false, features = ["deflate"] }
+librqbit = { version = "9.1", optional = true, default-features = false, features = ["rust-tls"] }
 keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service"] }
 
 [target.'cfg(windows)'.dependencies]

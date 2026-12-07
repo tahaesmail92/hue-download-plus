@@ -5,22 +5,55 @@ Licensed under GPL-3.0-or-later.
 
 مدير تحميلات مفتوح المصدر من HUE — يسرّع التحميل بتقسيم الملف، يكمل بعد الانقطاع، يلتقط التحميلات والفيديو من المتصفح، وفيه طوابير وجدولة وتورنت وتحكم من الموبايل.
 
+## Features
+
+- **Faster downloads** — up to 32 connections per file with dynamic segmentation (an idle connection splits the largest remaining part), mirrors, adaptive slow-down when a server throttles.
+- **Resume anything** — after a crash, a restart or a lost connection; expired links are refreshed from the browser.
+- **Browser integration** — Chrome, Edge, Brave, Chromium and Firefox: catches downloads by file type, size and site; right-click "download with HUE" / "download all links"; a button over playing videos (MP4/WebM, HLS, DASH via yt-dlp).
+- **Video** — HLS (including AES-128) downloaded in parallel and joined with ffmpeg.
+- **Torrents & magnets** (librqbit).
+- **Organizing** — categories with their own folders, rules (regex → folder), checksum check, auto-extract, virus-scan command.
+- **Queues & scheduler** — start/stop times, week days, shut down when done.
+- **Tools** — clipboard monitor, drop basket, batch links (`file[01-50].zip`), site grabber, saved logins in the system keychain, traffic stats.
+- **Phone remote** — scan a QR code to watch and add downloads from your phone on the same Wi-Fi.
+- **aria2-compatible JSON-RPC** and a local REST API, so other tools can drive HUE.
+- Arabic and English, right-to-left aware, light and dark. No ads, no tracking.
+
 ## Layout
 
 | Path | What |
 |---|---|
-| `crates/engine` | Download engine (Rust): dynamic segmentation, resume, speed limit |
+| `crates/engine` | Download engine: segmentation, resume, speed limit, HLS |
+| `crates/manager` | Download list (SQLite), queues, scheduler, post-processing, local API |
 | `crates/cli` | `hue` command line |
-| `crates/nmhost` | Browser native-messaging host *(phase 3)* |
-| `apps/desktop` | Tauri 2 + React desktop app *(phase 2)* |
-| `extension/` | Chrome / Edge / Firefox extension *(phase 3)* |
+| `crates/nmhost` | Browser bridge (native messaging host) |
+| `apps/desktop` | Desktop app: Tauri 2 shell + React UI |
+| `extension/` | Browser extension (Chromium + Firefox builds) |
 
 ## Build
 
+Needs Rust (stable) and Node 22. On Linux also: `libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libdbus-1-dev`.
+
 ```
-cargo build --release
+cd apps/desktop
+npm ci
+npm run tauri dev        # run the app
+npm run tauri build      # installers (msi/nsis, dmg, AppImage/deb)
 ```
 
-## Roadmap
+Other pieces:
 
-0 setup · 1 engine + CLI · 2 desktop UI · 3 browser integration · 4 queues, scheduler, clipboard, batch, site grabber · 5 video (HLS/DASH) · 6 torrent, mirrors, checksum, phone remote, plugins · 7 release
+```
+cargo test --workspace                       # tests
+cargo run -p hue-cli -- add <url>            # command line
+cargo run -p hue-manager --bin hue-daemon    # headless server (NAS / servers)
+node extension/build.mjs --zip               # extension → extension/dist
+```
+
+To load the extension while developing: open `chrome://extensions`, turn on Developer mode, "Load unpacked" → `extension/dist/chromium`. In Firefox use `about:debugging` → "Load Temporary Add-on" → `extension/dist/firefox/manifest.json`. The app registers the browser bridge on every start.
+
+Video joining uses **ffmpeg** and DASH/other sites use **yt-dlp** when they are installed (on PATH or set in Settings).
+
+## Release
+
+Push a tag `vX.Y.Z`: GitHub Actions builds the installers for all three systems, the `hue` tool and the extension zips into a draft release.

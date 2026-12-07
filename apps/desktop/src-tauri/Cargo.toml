@@ -10,7 +10,7 @@ authors.workspace = true
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-hue-manager = { path = "../../../crates/manager" }
+hue-manager = { path = "../../../crates/manager", features = ["torrent"] }
 tauri = { version = "2", features = ["tray-icon"] }
 tauri-plugin-dialog = "2"
 tauri-plugin-notification = "2"

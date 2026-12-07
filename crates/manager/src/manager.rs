@@ -106,7 +106,8 @@ impl JobHandle {
             JobHandle::Hls(h) => h.pause(),
             JobHandle::External(e) => {
                 e.paused.store(true, Ordering::SeqCst);
-                e.stop.notify_waiters();
+                // notify_one keeps a permit, so a pause during start-up is not lost.
+                e.stop.notify_one();
             }
         }
     }
@@ -723,7 +724,7 @@ impl Manager {
                     self.emit(Event::Failed { id, name, error: msg.into() });
                     return;
                 }
-                let size = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
+                let size = disk_size(&path);
                 self.0.store.set_done(id, &path, size);
                 if s.auto_extract {
                     let (p2, del) = (path.clone(), s.delete_archive_after_extract);
@@ -753,6 +754,17 @@ impl Manager {
                 self.emit(Event::Failed { id, name, error: msg });
             }
         }
+    }
+}
+
+/// Size of a file, or of everything inside a folder (multi-file torrents).
+fn disk_size(path: &Path) -> u64 {
+    match std::fs::metadata(path) {
+        Ok(m) if m.is_dir() => std::fs::read_dir(path)
+            .map(|rd| rd.flatten().map(|e| disk_size(&e.path())).sum())
+            .unwrap_or(0),
+        Ok(m) => m.len(),
+        Err(_) => 0,
     }
 }
 

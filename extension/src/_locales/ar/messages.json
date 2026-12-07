@@ -1,0 +1,41 @@
+{
+  "extName": {
+    "message": "HUE Download+"
+  },
+  "extDesc": {
+    "message": "يبعت التحميلات والفيديوهات لـ HUE Download+، مسرّع التحميل مفتوح المصدر."
+  },
+  "menuDownload": {
+    "message": "حمّل بـ HUE Download+"
+  },
+  "menuAll": {
+    "message": "حمّل كل الروابط بـ HUE Download+"
+  },
+  "appUnavailable": {
+    "message": "HUE Download+ مش شغال أو مش متثبت."
+  },
+  "noLinks": {
+    "message": "مفيش روابط في الصفحة دي."
+  },
+  "captureToggle": {
+    "message": "التقاط التحميلات من المتصفح"
+  },
+  "videoToggle": {
+    "message": "إظهار زرار تحميل الفيديو"
+  },
+  "mediaTitle": {
+    "message": "الفيديوهات في الصفحة"
+  },
+  "noMedia": {
+    "message": "لسه مفيش فيديو اتلقط. شغّل الفيديو وافتح هنا تاني."
+  },
+  "pageYtdlp": {
+    "message": "ابعت الصفحة كلها (yt-dlp)"
+  },
+  "download": {
+    "message": "تحميل"
+  },
+  "connected": {
+    "message": "متصل"
+  }
+}

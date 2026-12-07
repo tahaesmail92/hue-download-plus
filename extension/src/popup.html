@@ -1,0 +1,22 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <img src="icons/48.png" alt="" />
+      <div>
+        <strong>HUE Download+</strong>
+        <span id="state" class="state"></span>
+      </div>
+    </header>
+    <label class="row"><input type="checkbox" id="enabled" /> <span data-i18n="captureToggle"></span></label>
+    <label class="row"><input type="checkbox" id="videoButton" /> <span data-i18n="videoToggle"></span></label>
+    <h2 data-i18n="mediaTitle"></h2>
+    <div id="media" class="media"></div>
+    <button id="page" class="ghost" data-i18n="pageYtdlp"></button>
+    <script src="popup.js"></script>
+  </body>
+</html>

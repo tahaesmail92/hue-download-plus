@@ -52,8 +52,9 @@ mod platform {
 
     pub fn register(chromium: &Path, firefox: &Path) -> std::io::Result<Vec<&'static str>> {
         let hkcu = RegKey::predef(HKEY_CURRENT_USER);
-        let keys: [(&str, &str, &Path); 4] = [
+        let keys: [(&str, &str, &Path); 5] = [
             ("Chrome", r"Software\Google\Chrome\NativeMessagingHosts", chromium),
+            ("Chromium", r"Software\Chromium\NativeMessagingHosts", chromium),
             ("Edge", r"Software\Microsoft\Edge\NativeMessagingHosts", chromium),
             ("Brave", r"Software\BraveSoftware\Brave-Browser\NativeMessagingHosts", chromium),
             ("Firefox", r"Software\Mozilla\NativeMessagingHosts", firefox),

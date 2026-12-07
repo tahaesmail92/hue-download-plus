@@ -1,0 +1,41 @@
+{
+  "extName": {
+    "message": "HUE Download+"
+  },
+  "extDesc": {
+    "message": "Sends downloads and videos to HUE Download+, the open-source download accelerator."
+  },
+  "menuDownload": {
+    "message": "Download with HUE Download+"
+  },
+  "menuAll": {
+    "message": "Download all links with HUE Download+"
+  },
+  "appUnavailable": {
+    "message": "HUE Download+ is not running or not installed."
+  },
+  "noLinks": {
+    "message": "No links found on this page."
+  },
+  "captureToggle": {
+    "message": "Catch downloads from the browser"
+  },
+  "videoToggle": {
+    "message": "Show the video download button"
+  },
+  "mediaTitle": {
+    "message": "Videos on this page"
+  },
+  "noMedia": {
+    "message": "No videos caught yet. Play the video, then open this again."
+  },
+  "pageYtdlp": {
+    "message": "Send the whole page (yt-dlp)"
+  },
+  "download": {
+    "message": "Download"
+  },
+  "connected": {
+    "message": "Connected"
+  }
+}
